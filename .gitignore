@@ -1,0 +1,6 @@
+build/
+__pycache__/
+worldline_moments
+kernel_test
+*.log
+.DS_Store
