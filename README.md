@@ -12,19 +12,22 @@ gap that account for thermal and statistical errors.
 | File | Purpose |
 |---|---|
 | `src/moment_kernel.hpp` | PMR estimator of one closed walk: all power and cosine weights and the correlator from a single bidiagonal matrix exponential |
+| `src/event_moments.hpp` | The same moments from sampled event times, and exact sampling of these times for a given walk |
 | `src/worldline_moments.cpp` | Continuous-time heat-bath sampler for transverse-field Ising chains and square lattices, with the walk estimator and the event-time estimator |
-| `src/pmrqmc_moments.cpp` | The same walk estimator on top of the unmodified PMRQMC 1.0 sampler |
+| `src/pmrqmc_moments.cpp` | Both estimators on top of the unmodified PMRQMC 1.0 sampler |
 | `src/kernel_test.cpp` | Driver for `python/check_kernel.py` |
+| `src/times_test.cpp` | Test of the sampling of event times |
 | `external/PMRQMC/` | Unmodified files of PMRQMC 1.0 (see below) |
 | `python/exact.py` | Exact references: dense thermal moments, free fermions, sparse 4x4 gap (used by all analysis scripts) |
 | `python/certificate.py` | The corrections of the bound, and random tests of every inequality behind it |
 | `python/check_kernel.py`, `python/check_formula.py` | High-precision checks of the estimator and of the appended-node formula |
 | `python/two_level.py` | Two-level counterexample (Table I) |
-| `python/build_pmrqmc.py` | Prepares and compiles the PMRQMC driver for one model |
+| `python/build_pmrqmc.py` | Prepares and compiles the PMRQMC driver for one model; `beta = 0` leaves the inverse temperature to the command line |
 | `python/analyze.py`, `python/figures.py` | Jackknife analysis; all figures and Table II |
+| `python/extra.py` | 64-spin chain and dimerized 12-spin Heisenberg chain: Table III, bounds, comparison with exact values |
 | `python/checks_report.py` | Comparison of the check runs with exact values |
-| `run_production.py`, `run_checks.py` | Exact commands and seeds of all runs (finished files are skipped) |
-| `results/` | Raw Monte Carlo batches, one line per bin, and `summary.json` |
+| `run_production.py`, `run_extra.py`, `run_checks.py` | Exact commands and seeds of all runs (finished files are skipped) |
+| `results/` | Raw Monte Carlo batches, one line per bin, `summary.json` and `summary_extra.json` |
 
 The first line of every raw file is the command that produced it. The columns are described at the top of
 `src/worldline_moments.cpp` and `src/pmrqmc_moments.cpp`.
@@ -35,10 +38,15 @@ The first line of every raw file is the command that produced it. The columns ar
 pip install -r requirements.txt
 make check
 python3 run_production.py 5     # number of parallel processes
+python3 run_extra.py 5
 python3 run_checks.py 5
 python3 python/figures.py
+python3 python/extra.py
 python3 python/checks_report.py
 ```
+
+Raw files of the PMRQMC driver hold two estimator blocks (walk) in the check runs and four (walk, then event
+time) in the Heisenberg runs; the sign is always the last column. The energy runs hold `<q> <H>`.
 
 ## Origin of the code and licenses
 

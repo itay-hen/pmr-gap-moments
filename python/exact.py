@@ -11,12 +11,13 @@ def tfim_dense(geom, L, J, h, G):
     H = np.diag(-J*sum(z[:, i]*z[:, j] for i, j in bd)-h*z.sum(1)).astype(float)
     for i in range(N): H[np.arange(n), np.arange(n) ^ (1 << i)] -= G
     return H, z
-def heisenberg_dense(N, Jz=1.0, Jxy=1.0):
-    """sum_i Jz Z Z - Jxy (X X + Y Y), the antiferromagnet after the bipartite rotation that removes the signs"""
+def heisenberg_dense(N, Jz=1.0, Jxy=1.0, weak=1.0):
+    """sum_i Jz Z Z - Jxy (X X + Y Y), the antiferromagnet after the bipartite rotation that removes the signs;
+    every other bond is multiplied by weak"""
     z = bits(N); n = 2**N; H = np.zeros((n, n))
     for i in range(N):
-        j = (i+1) % N; H[np.arange(n), np.arange(n)] += Jz*z[:, i]*z[:, j]
-        f = np.where(z[:, i] != z[:, j])[0]; H[f, f ^ (1 << i) ^ (1 << j)] -= 2*Jxy
+        j = (i+1) % N; w = weak if i % 2 else 1.0; H[np.arange(n), np.arange(n)] += w*Jz*z[:, i]*z[:, j]
+        f = np.where(z[:, i] != z[:, j])[0]; H[f, f ^ (1 << i) ^ (1 << j)] -= 2*w*Jxy
     return H, z
 class Thermal:
     """Exact moments for the diagonal observables whose rows are given in ops; results are averaged over ops."""

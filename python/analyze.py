@@ -27,12 +27,12 @@ def analyse(name, N, b, obs, block=2):
     x = load(name); conn = lambda m: connected(m, b, N, obs, block); d, ed = jack(x, conn)
     keys = list(estimates(d, b))+["fit"]; f = lambda m: np.array(list(estimates(conn(m), b).values())+[fit(conn(m), ed, b)])
     v, e = jack(x, f); return d, ed, {k: (float(p), float(q)) for k, p, q in zip(keys, v, e)}
-def purity(tag, N, b1, n=16):
-    """ln Z(2 b1)/Z(b1)^2 = -N ln 2 + int_0^{b1} U - int_{b1}^{2 b1} U, Gauss-Legendre in beta"""
+def purity(tag, N, b1, n=16, total=False):
+    """ln Z(2 b1)/Z(b1)^2 = -N ln 2 + int_0^{b1} U - int_{b1}^{2 b1} U, Gauss-Legendre in beta; total: second column is already U"""
     x, w = np.polynomial.legendre.leggauss(n); l = -N*math.log(2); var = 0
     for p in range(2):
         for i in range(n):
-            t = b1*(p+(1+x[i])/2); r = load(f"en_{tag}_{p}_{i}"); u = r[:, 1]-r[:, 0]/t; s = (1-2*p)*b1*w[i]/2
+            t = b1*(p+(1+x[i])/2); r = load(f"en_{tag}_{p}_{i}"); u = r[:, 1]-(0 if total else r[:, 0]/t); s = (1-2*p)*b1*w[i]/2
             l += s*u.mean(); var += s*s*u.var(ddof=1)/len(u)
     return l, math.sqrt(var)
 def certificate(d, ed, b, g, M2, lnP, elnP, b1, alpha=0.05):
