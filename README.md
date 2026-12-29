@@ -17,6 +17,8 @@ gap that account for thermal and statistical errors.
 | `src/pmrqmc_moments.cpp` | Both estimators on top of the unmodified PMRQMC 1.0 sampler |
 | `src/kernel_test.cpp` | Driver for `python/check_kernel.py` |
 | `src/times_test.cpp` | Test of the sampling of event times |
+| `src/lattice_gap.cpp` | Exact gap of L x L transverse-field Ising lattices up to 6x6 (Lanczos in the fully symmetric sectors; 6x6 needs about 17 GB of disk for the index file; output in `results/lattice_gap_6x6.txt`) |
+| `python/check_domination.py` | Test of the inequality behind Proposition 4 |
 | `external/PMRQMC/` | Unmodified files of PMRQMC 1.0 (see below) |
 | `python/exact.py` | Exact references: dense thermal moments, free fermions, sparse 4x4 gap (used by all analysis scripts) |
 | `python/certificate.py` | The corrections of the bound, and random tests of every inequality behind it |
