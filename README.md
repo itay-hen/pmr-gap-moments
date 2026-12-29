@@ -1,7 +1,8 @@
 # Spectral-gap bounds from integrated susceptibilities in PMR-QMC
 
 Code and data for the paper *Spectral gap estimation from integrated susceptibilities in permutation
-matrix representation quantum Monte Carlo* by Itay Hen (manuscript in preparation).
+matrix representation quantum Monte Carlo* by Joshua Kao, Nicholas Ezzell and Itay Hen (manuscript in
+preparation).
 
 The programs measure the half-interval moments `Q_k = (1/k!) int_0^{beta/2} tau^k C(tau) dtau` of an
 imaginary-time correlator, form gap estimates from their ratios, and turn them into upper bounds on the
