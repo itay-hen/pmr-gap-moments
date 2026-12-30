@@ -1,4 +1,4 @@
-"""Critical transverse-field Ising chains (Gamma = 1) with the cluster sampler: moments at beta = 4n, energies at the 32
+"""Critical transverse-field Ising chains (Gamma = 1) with the cluster sampler: moments at beta = 4n (four runs, sixteen for n = 64), energies at the 32
 Gauss-Legendre temperatures on [0, 2n] and [2n, 4n] for n = 8 and 16, and two checks against exact diagonalization.
 python3 run_critical.py [workers] [name filter] ; skips finished files."""
 import subprocess, os, sys, time
@@ -11,6 +11,7 @@ for s in range(4):
     J.append((f"results/critcheck_g8_b8_s{s}.txt", ["./cluster_moments", "c", 8, 8, 1, 0, 1.5, 50, 2000, 1, 500, 200+s, 0, 1]))
 for N in PER:
     for s in range(4): J.append((f"results/crit{N}_b{4*N}_s{s}.txt", ["./cluster_moments", "c", N, 4*N, 1, 0, 1, 50, PER[N], 3, 300, 810017+1000*N+s, 0, 1]))
+for k in range(12): J.append((f"results/crit64_b256_s{k+4}.txt", ["./cluster_moments", "c", 64, 256, 1, 0, 1, 50, 1000, 3, 300, 920411+k, 0, 1]))
 for N in (8, 16):
     for p in range(2):
         for i, y in enumerate(x):

@@ -30,6 +30,7 @@ errors and need no prior knowledge of the gap.
 | `python/exact_bounds.py` | The same bounds from exact data: two-level example (Table I) and dimerized chain |
 | `python/bound_figures.py` | Bound from nonzero frequencies with monotone energy integration (no quadrature); figure of the 16-spin chain with both bounds (`figures/ring16_bounds.pdf`) |
 | `python/critical.py` | Critical chains: estimates against the exact gap, bounds for 8 and 16 spins, checks of the cluster sampler, `figures/critical_ring.pdf` |
+| `python/critical_exact.py` | Exact thermal values of the critical-chain estimates for 8 to 20 spins from Lanczos spectral measures, and the 16-spin check of the cluster sampler |
 | `python/build_pmrqmc.py` | Prepares and compiles the PMRQMC driver for one model; `beta = 0` leaves the inverse temperature to the command line |
 | `python/analyze.py`, `python/figures.py` | Jackknife analysis; all figures and Table II |
 | `python/extra.py` | 64-spin chain and dimerized 12-spin Heisenberg chain: Table III, bounds, comparison with exact values |
