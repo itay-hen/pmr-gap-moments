@@ -1,6 +1,7 @@
 build/
 __pycache__/
 worldline_moments
+cluster_moments
 kernel_test
 *.log
 .DS_Store

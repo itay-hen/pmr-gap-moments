@@ -2,6 +2,8 @@
 // periodic square lattice. Closed PMR walks are drawn with the single-site worldline heat bath of
 // itay-hen/pmr-multipoint-correlators (manyspin.c), extended here to arbitrary neighbour lists. Event times
 // only order the walk; the estimators of moment_kernel.hpp have them integrated out exactly.
+// Compiled with -DCLUSTER (binary cluster_moments), one sweep is instead one continuous-time cluster update,
+// which requires h = 0 and is the sampler used at the critical point.
 //
 // usage: worldline_moments geometry(c|s) size beta J h G bins per_bin sweeps therm seed cuts event(0|1)
 // One line per bin: <q> <E_diag> <M> <M^2>, then four blocks of NW integrals over [0,beta/2] and NGRID+1
@@ -33,6 +35,34 @@ static void site(int i){                    // heat bath of the whole worldline 
   for(int k=0;k<n;k++){ double f = k ? F[k]-F[k-1] : F[0]+tot-F[n-1]; sp[k] = U() < 1/(1+std::exp(-2*f)) ? 1 : -1; }
   s0[i] = sp[0]; kt[i].clear(); for(int k=0;k<n;k++) if(sp[(k+1)%n]!=sp[k]) kt[i].push_back(c[k]);
 }
+// Continuous-time Swendsen-Wang update for h = 0 (Rieger and Kawashima): every worldline is cut at its kinks and at
+// additional Poisson times of rate G; segments of neighbouring sites are joined with probability 1-exp(-2 J d) over
+// each interval of length d on which they are parallel; every cluster is then assigned a random orientation.
+static std::vector<int> par; static int find(int x){ while(par[x]!=x){ par[x]=par[par[x]]; x=par[x]; } return x; }
+static void cluster(){
+  static std::vector<std::vector<double>> c; static std::vector<std::vector<int>> sp; static std::vector<int> off; c.resize(N); sp.resize(N); off.resize(N+1);
+  static std::vector<std::pair<double,int>> m;
+  for(int i=0;i<N;i++){ m.clear(); for(double t:kt[i]) m.push_back({t,1}); for(int k=pois(beta*G);k>0;k--) m.push_back({beta*U(),0});
+    std::sort(m.begin(),m.end()); int n=m.size(); c[i].resize(n); sp[i].assign(std::max(n,1),s0[i]); int s=s0[i];
+    for(int k=0;k<n;k++){ c[i][k]=m[k].first; if(m[k].second) s=-s; sp[i][k]=s; }      // segment k follows cut k; the last one wraps
+    off[i+1]=off[i]+std::max(n,1); }
+  par.resize(off[N]); for(int x=0;x<off[N];x++) par[x]=x;
+  int nd = nb[0].size()/2;
+  for(int i=0;i<N;i++) for(int d=0;d<nd;d++){ int j=nb[i][2*d]; const std::vector<double> &a=c[i], &b=c[j]; int na=a.size(), nc=b.size();
+    int ka=na?na-1:0, kb=nc?nc-1:0, ia=0, ib=0; double p=0;                                  // segments at t = 0
+    for(;;){ double ta=ia<na?a[ia]:beta, tb=ib<nc?b[ib]:beta, t=std::min(ta,tb);
+      if(sp[i][ka]==sp[j][kb] && U()<-std::expm1(-2*J*(t-p))){ int x=find(off[i]+ka), y=find(off[j]+kb); if(x!=y) par[x]=y; }
+      if(t>=beta) break; p=t; if(ta<=tb) ka=ia++; else kb=ib++; } }
+  static std::vector<signed char> val; val.assign(off[N],0);
+  for(int i=0;i<N;i++){ int n=c[i].size(), ns=std::max(n,1);
+    for(int k=0;k<ns;k++){ int r=find(off[i]+k); if(!val[r]) val[r]=U()<.5?1:-1; sp[i][k]=val[r]; }
+    s0[i]=sp[i][ns-1]; kt[i].clear(); for(int k=0;k<n;k++) if(sp[i][k]!=sp[i][(k+n-1)%n]) kt[i].push_back(c[i][k]); }
+}
+#ifdef CLUSTER
+static void sweep(){ if(h!=0){ fprintf(stderr,"the cluster update requires h = 0\n"); exit(1); } cluster(); }
+#else
+static void sweep(){ for(int i=0;i<N;i++) site(i); }
+#endif
 static double now(){struct timespec t;clock_gettime(CLOCK_PROCESS_CPUTIME_ID,&t);return t.tv_sec+1e-9*t.tv_nsec;}
 
 int main(int argc,char**a){
@@ -43,12 +73,12 @@ int main(int argc,char**a){
   for(int i=0;i<N;i++){ s0[i] = U()<.5?1:-1;
     if(g=='c') nb[i] = {(i+1)%N,(i+N-1)%N};
     else { int x=i%L,y=i/L; nb[i] = {(x+1)%L+L*y,(x+L-1)%L+L*y,x+L*((y+1)%L),x+L*((y+L-1)%L)}; } }
-  for(int s=0;s<therm;s++) for(int i=0;i<N;i++) site(i);
+  for(int s=0;s<therm;s++) sweep();
   MomentKernel K; const int R = NW+NGRID+1; std::vector<double> E, oa, ob; std::vector<std::pair<double,int>> ev; std::vector<int> s(N), z0(N);
   double tw=0, te=0, tsamp=0;
   for(int B=0;B<bins;B++){ std::vector<double> acc(4+4*R,0.0);
     for(int it=0;it<per;it++){ double T0=now();
-      for(int w=0;w<sweeps;w++) for(int i=0;i<N;i++) site(i);
+      for(int w=0;w<sweeps;w++) sweep();
       ev.clear(); for(int i=0;i<N;i++) for(double t:kt[i]) ev.push_back({t,i}); std::sort(ev.begin(),ev.end()); int q=ev.size();
       double T1=now(); tsamp+=T1-T0;
       s = s0; double en0=0, en; int M0=0, M; for(int i=0;i<N;i++){ for(int j:nb[i]) en0 -= 0.5*J*s[i]*s[j]; en0 -= h*s[i]; M0 += s[i]; }

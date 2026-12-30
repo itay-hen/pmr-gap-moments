@@ -12,8 +12,16 @@ static void event_time(const std::vector<double>& t,const std::vector<double>& a
   static_assert(NPOW==4,"the unrolled loop below assumes four power weights");
   std::vector<double> A0(n+1,0.0), A1(n+1,0.0); for(int i=0;i<n;i++){ A0[i+1]=A0[i]+a[i]; A1[i+1]=A1[i]+a[i]*t[i]; }
   const double *T=t.data(), *Q=a.data(); int lo=0, hi=0;
+  const int BK=std::max(16,(int)std::sqrt(1.5*n)); int nblk=n/BK; std::vector<double> cen(nblk), mom(6*nblk,0.0);
+  for(int b=0;b<nblk;b++){ cen[b]=0.5*(T[b*BK]+T[b*BK+BK-1]); for(int i=b*BK;i<b*BK+BK;i++){ double y=cen[b]-T[i], v=Q[i]; for(int r=0;r<6;r++){ mom[6*b+r]+=v; v*=y/(r+1); } } }
   for(int j=0;j<n;j++){ double s0_=0,s1_=0,s2_=0,s3_=0;
-    auto near=[&](int from,int to,double tj){ for(int i=from;i<to;i++){ double u=tj-T[i], v=0.5*u*u*Q[i]; s0_+=v; v*=u*(1./3); s1_+=v; v*=u*0.25; s2_+=v; v*=u*0.2; s3_+=v; } };
+    auto one=[&](int i,double tj){ double u=tj-T[i], v=0.5*u*u*Q[i]; s0_+=v; v*=u*(1./3); s1_+=v; v*=u*0.25; s2_+=v; v*=u*0.2; s3_+=v; };
+    // whole blocks of BK consecutive jumps enter through their moments about the block centre, (x+y)^p/p! = sum_r x^(p-r)/(p-r)! y^r/r!
+    auto near=[&](int from,int to,double tj){ int i=from; while(i<to && i%BK) one(i++,tj);
+      for(;i+BK<=to;i+=BK){ const double* m=&mom[6*(i/BK)]; double x=tj-cen[i/BK], xp[6]; xp[0]=1; for(int r=1;r<6;r++) xp[r]=xp[r-1]*x/r;
+        s0_+=xp[2]*m[0]+xp[1]*m[1]+m[2]; s1_+=xp[3]*m[0]+xp[2]*m[1]+xp[1]*m[2]+m[3]; s2_+=xp[4]*m[0]+xp[3]*m[1]+xp[2]*m[2]+xp[1]*m[3]+m[4];
+        s3_+=xp[5]*m[0]+xp[4]*m[1]+xp[3]*m[2]+xp[2]*m[3]+xp[1]*m[4]+m[5]; }
+      while(i<to) one(i++,tj); };
     auto far=[&](int from,int to,double tj){ double c0=A0[to]-A0[from], c1=tj*c0-(A1[to]-A1[from])-L*c0;
       s0_+=WL[0]*c0+W1[0]*c1; s1_+=WL[1]*c0+W1[1]*c1; s2_+=WL[2]*c0+W1[2]*c1; s3_+=WL[3]*c0+W1[3]*c1; };
     while(t[j]-t[lo]>=L) lo++;                      // i in [lo,j): near;  [0,lo): far
